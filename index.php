@@ -3,7 +3,7 @@
 Plugin Name: MF Cookies
 Plugin URI: https://github.com/frostkom/mf_cookies
 Description: Add icon to display there is nothing tracking users, or text that there are trackers
-Version: 1.1.0
+Version: 1.1.1
 Licence: GPLv2 or later
 Author: Martin Fors
 Author URI: https://martinfors.se
@@ -33,6 +33,7 @@ if(!function_exists('is_plugin_active') || function_exists('is_plugin_active') &
 	{
 		add_action('wp_head', array($obj_cookies, 'wp_head'), 0);
 		add_action('wp_footer', array($obj_cookies, 'wp_footer'));
+		add_filter('get_allow_cookies', array($obj_cookies, 'get_allow_cookies'));
 	}
 
 	function uninstall_cookies()

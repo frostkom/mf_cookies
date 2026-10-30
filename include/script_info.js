@@ -1,6 +1,6 @@
 jQuery(function($)
 {
-	if(document.cookie.indexOf("cookie_accepted=") !== -1)
+	if(document.cookie.split('; ').indexOf('cookie_accepted=true') !== -1)
 	{
 		$("#accepted_cookies").fadeIn();
 	}
@@ -15,7 +15,7 @@ jQuery(function($)
 		var d = new Date();
 		d.setTime(d.getTime() + (365 * 24 * 60 * 60 * 1000));
 
-		document.cookie = "cookie_accepted=true; expires=" + d.toUTCString() + "; path=/";
+		document.cookie = "cookie_accepted=true; expires=" + d.toUTCString() + "; path=/; SameSite=Lax" + (location.protocol === 'https:' ? "; Secure" : "");
 
 		$("#accept_cookies").fadeOut();
 		$("#accepted_cookies").fadeIn();
