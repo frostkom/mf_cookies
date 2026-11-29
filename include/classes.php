@@ -13,7 +13,7 @@ class mf_cookies
 
 		$arr_include = get_post_types(array('public' => true, 'exclude_from_search' => false), 'names');
 
-		$wpdb->get_results($wpdb->prepare("SELECT ID FROM ".$wpdb->posts." WHERE post_status = %s AND post_type IN('".implode("','", $arr_include)."') AND post_password != ''", 'public'));
+		$wpdb->get_results($wpdb->prepare("SELECT ID FROM ".$wpdb->posts." WHERE post_status = %s AND post_password = '' AND post_type IN('".implode("','", $arr_include)."') AND post_password != ''", 'public'));
 
 		return $wpdb->num_rows;
 	}
@@ -410,7 +410,7 @@ class mf_cookies
 				foreach($result as $r)
 				{
 					$post_id = $r->ID;
-					$post_title = $r->post_title;
+					$post_title = esc_attr($r->post_title);
 					$post_excerpt = apply_filters('the_content', $r->post_excerpt);
 					$post_content = apply_filters('the_content', $r->post_content);
 
