@@ -2,8 +2,8 @@
 
 class mf_cookies
 {
-	var $footer_output;
-	var $arr_sensitive_data_types;
+	public $footer_output;
+	public $arr_sensitive_data_types;
 
 	function __construct(){}
 
