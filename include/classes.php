@@ -13,9 +13,16 @@ class mf_cookies
 
 		$arr_include = get_post_types(array('public' => true, 'exclude_from_search' => false), 'names');
 
-		$wpdb->get_results($wpdb->prepare("SELECT ID FROM ".$wpdb->posts." WHERE post_status = %s AND post_password = '' AND post_type IN('".implode("','", $arr_include)."') AND post_password != ''", 'public'));
+		if(empty($arr_include))
+		{
+			return 0;
+		}
 
-		return $wpdb->num_rows;
+		$placeholders = implode(',', array_fill(0, count($arr_include), '%s'));
+
+		$query = $wpdb->prepare("SELECT COUNT(ID) FROM {$wpdb->posts} WHERE post_status = %s AND post_type IN ({$placeholders}) AND post_password != ''", array_merge(['publish'], $arr_include));
+
+		return (int)$wpdb->get_var($query);
 	}
 
 	function get_cookie_types()
@@ -177,14 +184,13 @@ class mf_cookies
 										{
 											$cookie_icon .= " green";
 										}
-
 										else
 										{
 											$cookie_icon .= " grey";
 											$type_title .= " (".__("without personal data", 'lang_cookies').")";
 										}
 
-										$cookie_explanation = "<span title='".$type_title."'>".$arr_value['label']."</span>";
+										$cookie_explanation = "<span title='".esc_attr($type_title)."'>".esc_html($arr_value['label'])."</span>";
 
 										$this->arr_sensitive_data_types[$type][$key]['used'] = true;
 
@@ -193,21 +199,18 @@ class mf_cookies
 								}
 							}
 
+							$safe_key   = shorten_text(array('string' => $cookie_key, 'limit' => 30, 'add_title' => false));
+							$raw_val    = is_array($cookie_value) ? var_export($cookie_value, true) : (string)$cookie_value;
+							$safe_value = shorten_text(array('string' => $raw_val, 'limit' => 20, 'add_title' => false));
+
 							if($cookie_explanation != '')
 							{
-								$out .= "<i class='".$cookie_icon."' title='".shorten_text(array('string' => $cookie_key, 'limit' => 30, 'add_title' => false)).": ".shorten_text(array('string' => $cookie_value, 'limit' => 20, 'add_title' => false))."'></i> ".$cookie_explanation;
+								$out .= "<i class='".esc_attr($cookie_icon)."' title='".esc_attr($safe_key.": ".$safe_value)."'></i> ".$cookie_explanation;
 							}
-
 							else
 							{
-								$out .= "<i class='fa fa-question-circle blue'></i> <strong>".shorten_text(array('string' => $cookie_key, 'limit' => 30, 'add_title' => true))."</strong>: ";
-
-								if(is_array($cookie_value))
-								{
-									$cookie_value = var_export($cookie_value, true);
-								}
-
-								$out .= shorten_text(array('string' => $cookie_value, 'limit' => 10, 'add_title' => true));
+								$out .= "<i class='fa fa-question-circle blue'></i> <strong>".esc_html($safe_key)."</strong>: ";
+								$out .= esc_html($safe_value);
 							}
 
 						$out .= "</li>";
@@ -329,13 +332,6 @@ class mf_cookies
 	{
 		global $pagenow;
 
-		/*if($pagenow == 'options-general.php' && check_var('page') == 'settings_mf_base')
-		{
-			$plugin_include_url = plugin_dir_url(__FILE__);
-
-			mf_enqueue_script('script_cookies_wp', $plugin_include_url."script_wp.js", array('plugin_url' => $plugin_include_url, 'ajax_url' => admin_url('admin-ajax.php')));
-		}*/
-
 		if(function_exists('wp_add_privacy_policy_content'))
 		{
 			if(get_option('setting_cookie_info') > 0)
@@ -369,7 +365,7 @@ class mf_cookies
 
 	function wp_head()
 	{
-		global $wpdb, $obj_base; //, $post
+		global $wpdb, $obj_base;
 
 		$plugin_include_url = plugin_dir_url(__FILE__);
 
@@ -398,21 +394,19 @@ class mf_cookies
 
 			if($setting_cookie_info > 0)
 			{
-				do_action('load_font_awesome');
+				$cookie_page = get_post($setting_cookie_info);
 
-				mf_enqueue_style('style_cookies_info', $plugin_include_url."style_info.css");
-				mf_enqueue_script('script_cookies_info', $plugin_include_url."script_info.js", array('plugin_url' => $plugin_include_url));
-
-				$button_classes = (wp_is_block_theme() ? "wp-block-button__link has-background wp-element-button" : "button color_button");
-
-				$result = $wpdb->get_results($wpdb->prepare("SELECT ID, post_title, post_excerpt, post_content FROM ".$wpdb->posts." WHERE ID = '%d' AND post_type = %s AND post_status = %s", $setting_cookie_info, 'page', 'publish'));
-
-				foreach($result as $r)
+				if($cookie_page && $cookie_page->post_status === 'publish')
 				{
-					$post_id = $r->ID;
-					$post_title = esc_attr($r->post_title);
-					$post_excerpt = apply_filters('the_content', $r->post_excerpt);
-					$post_content = apply_filters('the_content', $r->post_content);
+					do_action('load_font_awesome');
+
+					mf_enqueue_style('style_cookies_info', $plugin_include_url."style_info.css");
+					mf_enqueue_script('script_cookies_info', $plugin_include_url."script_info.js", array('plugin_url' => $plugin_include_url));
+
+					$button_classes = (wp_is_block_theme() ? "wp-block-button__link has-background wp-element-button" : "button color_button");
+
+					$post_excerpt = apply_filters('the_content', $cookie_page->post_excerpt);
+					$post_content = apply_filters('the_content', $cookie_page->post_content);
 
 					$this->footer_output .= "<div id='accept_cookies'>";
 
@@ -446,7 +440,7 @@ class mf_cookies
 
 			if($setting_cookie_cookiebot != '')
 			{
-				$this->footer_output .= "<script data-blockingmode='auto' id='Cookiebot' src='https://consent.cookiebot.com/uc.js' data-cbid='".$setting_cookie_cookiebot."' type='text/javascript'></script>";
+				$this->footer_output .= "<script data-blockingmode='auto' id='Cookiebot' src='https://consent.cookiebot.com/uc.js' data-cbid='".esc_attr($setting_cookie_cookiebot)."' type='text/javascript'></script>";
 			}
 		}
 	}
@@ -461,6 +455,11 @@ class mf_cookies
 
 	function get_allow_cookies()
 	{
-		return (get_option('setting_cookie_deactivate_until_allowed') != 'yes');
+		if(get_option('setting_cookie_deactivate_until_allowed') != 'yes')
+		{
+			return true;
+		}
+
+		return (isset($_COOKIE['cookie_accepted']) && $_COOKIE['cookie_accepted'] === 'true');
 	}
 }
